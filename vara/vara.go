@@ -87,9 +87,22 @@ func NewModem(scheme string, myCall string, config ModemConfig) (*Modem, error) 
 		bufferCount:    newBufferCount(),
 	}
 	if err := m.start(); err != nil {
+		m.closeFailedStart()
 		return nil, err
 	}
 	return m, nil
+}
+
+// closeFailedStart releases resources acquired before start completed. Close
+// cannot be used here because it assumes both connections were established.
+func (m *Modem) closeFailedStart() {
+	if m.dataConn != nil {
+		m.dataConn.Close()
+	}
+	if m.cmdConn != nil {
+		m.cmdConn.Close()
+	}
+	m.cmds.Close()
 }
 
 // BusyFunc is a function that is called when the dialed channel is busy.
